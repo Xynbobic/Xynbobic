@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Xynbobic</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Tempo-indikator centreret øverst over pointtælleren */
+        #speed-badge {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #6ee7b7;
+            border: 2px solid rgba(110, 231, 183, 0.55);
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            display: none;
+            pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+
+        #speed-badge.pulse-badge {
+            transform: translateX(-50%) scale(1.2);
+            box-shadow: 0 0 18px currentColor;
+        }
+        /* Garderobe-knap (kun synlig på startskærm & Game Over, centreret i midten) */
+        #wardrobe-btn {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid rgba(186, 230, 253, 0.55);
+            border-radius: 999px;
+            padding: 10px 22px;
+            color: #f8fafc;
+            font-family: 'Fredoka', system-ui, sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            pointer-events: auto;
+            margin-top: 12px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+
+        #wardrobe-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Garderobe / Udsmykningsmenu Modal */
+        #customize-modal {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 40;
+            background: rgba(6, 11, 23, 0.88);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 14px 16px;
+            pointer-events: auto;
+        }
+
+        .cust-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cust-title {
+            font-size: 19px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .cust-best {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6ee7b7;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(110, 231, 183, 0.4);
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .cust-grid {
+            width: 100%;
+            flex: 1;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+            padding-right: 2px;
+        }
+
+        .skin-card {
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid rgba(148, 163, 184, 0.25);
+            border-radius: 14px;
+            padding: 10px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            color: #f8fafc;
+            transition: transform 0.1s ease, border-color 0.15s ease;
+        }
+
+        .skin-card:active {
+            transform: scale(0.96);
+        }
+
+        .skin-card.selected {
+            border-color: #6ee7b7;
+            background: rgba(16, 185, 129, 0.2);
+            box-shadow: 0 0 12px rgba(110, 231, 183, 0.35);
+        }
+
+        .skin-card.locked {
+            opacity: 0.48;
+            cursor: not-allowed;
+        }
+
+        .skin-icon {
+            font-size: 24px;
+            line-height: 1.1;
+        }
+
+        .skin-name {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .skin-req {
+            font-size: 10px;
+            font-weight: 600;
+            color: #bae6fd;
+        }
+
+        #close-cust-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+            color: #fff;
+            border: 2px solid rgba(255,255,255,0.6);
+            border-radius: 999px;
+            padding: 11px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        html, body {
+            background: radial-gradient(circle at top, #0f1c36 0%, #060b17 100%);
+            width: 100vw;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        #game-container {
+            position: relative;
+            /* Responsivt 2:3 spilområde uden strækning */
+            height: min(100dvh, 150vw);
+            width: min(100vw, 66.666dvh);
+            max-width: 440px;
+            max-height: 98dvh;
+            border: 3px solid rgba(110, 231, 183, 0.35);
+            border-radius: 18px;
+            overflow: hidden;
+            background-color: #0b132b;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(52, 211, 153, 0.15);
+            touch-action: none;
+        }
+
+        /* På mindre mobilskærme maksimeres spilpladsen */
+        @media (max-width: 480px) {
+            #game-container {
+                max-height: 100dvh;
+                max-width: 100vw;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        /* Tempo-indikator i øverste venstre hjørne */
+        #speed-badge {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #6ee7b7;
+            border: 2px solid rgba(110, 231, 183, 0.55);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            display: none;
+            pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+
+        #speed-badge.pulse-badge {
+            transform: scale(1.2);
+            box-shadow: 0 0 18px currentColor;
+        }
+
+        /* Lyd til/fra knap i øverste højre hjørne */
+        #mute-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 25;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border: 2px solid rgba(186, 230, 253, 0.45);
+            border-radius: 12px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+
+        #mute-btn:active {
+            transform: scale(0.92);
+        }
+
+        #mute-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: #e0f2fe;
+        }
+
+        /* UI Overlay lag */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Live pointtæller i toppen */
+        #score-display {
+            position: absolute;
+            top: 8%;
+            width: 100%;
+            text-align: center;
+            font-size: clamp(36px, 10vw, 52px);
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 4px 0 rgba(15, 23, 42, 0.7), 0 0 22px rgba(56, 189, 248, 0.6);
+            z-index: 10;
+            display: none;
+            transition: transform 0.12s ease;
+        }
+
+        #score-display.bump {
+            transform: scale(1.16);
+        }
+
+        /* Milepæl-toast ved hvert 5. point */
+        #tier-toast {
+            position: absolute;
+            top: 20%;
+            z-index: 18;
+            font-size: 16px;
+            font-weight: 700;
+            color: #fef08a;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 14px rgba(110, 231, 183, 0.8);
+            opacity: 0;
+            transform: translateY(10px) scale(0.9);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+        }
+
+        #tier-toast.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Startskærm */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16% 20px 22%;
+            pointer-events: none;
+        }
+
+        .title-wrap {
+            text-align: center;
+        }
+
+        .title-text {
+            font-size: clamp(30px, 8.5vw, 42px);
+            font-weight: 700;
+            letter-spacing: 1px;
+            background: linear-gradient(180deg, #ffffff 0%, #7dd3fc 55%, #6ee7b7 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(16, 185, 129, 0.35));
+            line-height: 1.1;
+        }
+
+        .subtitle-text {
+            margin-top: 8px;
+            font-size: clamp(13px, 3.6vw, 15px);
+            font-weight: 600;
+            color: #bae6fd;
+            opacity: 0.9;
+            letter-spacing: 0.5px;
+        }
+
+        .tap-hint {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #f0f9ff;
+            padding: 12px 18px;
+            border-radius: 14px;
+            font-size: clamp(12px, 3.3vw, 14px);
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.45;
+            border: 1.5px solid rgba(125, 211, 252, 0.45);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            animation: floatHint 1.8s infinite ease-in-out;
+        }
+
+        @keyframes floatHint {
+            0%, 100% { transform: translateY(0); opacity: 0.95; }
+            50% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        /* Game Over Skærm & Pointtavle */
+        #game-over-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 86%;
+            max-width: 310px;
+            pointer-events: auto;
+            z-index: 20;
+            animation: cardIn 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes cardIn {
+            from { transform: translateY(28px) scale(0.94); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .game-over-title {
+            font-size: clamp(26px, 7vw, 32px);
+            font-weight: 700;
+            color: #f8fafc;
+            text-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 18px rgba(56, 189, 248, 0.45);
+            margin-bottom: 16px;
+            letter-spacing: 0.8px;
+        }
+
+        .scoreboard {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(125, 211, 252, 0.4);
+            border-radius: 20px;
+            padding: 20px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            margin-bottom: 20px;
+        }
+
+        .medal-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #7dd3fc;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .medal-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px dashed rgba(148, 163, 184, 0.45);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .medal-circle.earned {
+            border-style: solid;
+            border-color: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+        }
+
+        .medal-circle svg {
+            width: 44px;
+            height: 44px;
+        }
+
+        .medal-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: #cbd5e1;
+            min-height: 14px;
+        }
+
+        .scores-section {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .score-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+
+        .score-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        .new-badge {
+            background: linear-gradient(135deg, #f97316, #fb7185);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+            margin-right: 6px;
+            vertical-align: middle;
+            display: none;
+        }
+
+        #restart-btn {
+            background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+            color: #ffffff;
+            font-family: 'Fredoka', system-ui, sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            padding: 14px 36px;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(14, 165, 233, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+            transition: transform 0.1s ease, filter 0.15s ease;
+            letter-spacing: 0.4px;
+        }
+
+        #restart-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        #restart-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="320" height="480"></canvas>
+    <!-- Tempo-indikator centreret over pointtælleren -->
+    <div id="speed-badge">1.0x</div>
+
+    <!-- Lyd til/fra knap i øverste højre hjørne -->
+    <button id="mute-btn" aria-label="Slå lyd til eller fra" title="Lyd til/fra">
+        <svg id="icon-sound-on" viewBox="0 0 24 24">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" style="display: none;">
+            <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+        </svg>
+    </button>
+
+    <!-- UI Overlay -->
+    <div id="ui-layer">
+        <div id="score-display">0</div>
+        <div id="tier-toast">Højere fart!</div>
+
+        <!-- Startskærm -->
+        <div id="start-screen">
+            <div class="title-wrap">
+                <h1 class="title-text">XYNBOBIC</h1>
+                <div class="subtitle-text">Jump or die!</div>
+            </div>
+            <div class="tap-hint">
+                Tryk, klik eller brug Mellemrum<br>for at hoppe
+            </div>
+            <button id="wardrobe-btn" aria-label="Udsmyk din fugl" title="Garderobe">🎨 Garderobe</button>
+        </div>
+
+        <!-- Game Over & Pointtavle -->
+        <div id="game-over-screen">
+            <div class="game-over-title">SPILLET ER SLUT</div>
+            <div class="scoreboard">
+                <div class="medal-section">
+                    <span class="label">Medalje</span>
+                    <div id="medal-display" class="medal-circle"></div>
+                    <span id="medal-name" class="medal-name"></span>
+                </div>
+                <div class="scores-section">
+                    <div class="score-box">
+                        <span class="label">Point</span>
+                        <span id="final-score" class="score-value">0</span>
+                    </div>
+                    <div class="score-box">
+                        <span class="label"><span id="new-best-badge" class="new-badge">NY</span>Bedste</span>
+                        <span id="best-score" class="score-value">0</span>
+                    </div>
+                </div>
+            </div>
+            <button id="restart-btn">Spil igen</button>
+            <div id="gameover-wardrobe-slot"></div>
+        </div>
+
+        <!-- Udsmykningsmenu / Garderobe -->
+        <div id="customize-modal">
+            <div class="cust-header">
+                <span class="cust-title">🎨 Garderobe</span>
+                <span class="cust-best" id="cust-best-label">Bedste: 0</span>
+            </div>
+            <div class="cust-grid" id="cust-grid"></div>
+            <button id="close-cust-btn">Gem &amp; Luk</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // CANVAS, STØRRELSE & DOM-ELEMENTER
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const GAME_WIDTH = 320;
+    const GAME_HEIGHT = 480;
+    const GROUND_HEIGHT = 56;
+
+    const gameContainer = document.getElementById('game-container');
+    const speedBadge = document.getElementById('speed-badge');
+    const wardrobeBtn = document.getElementById('wardrobe-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const iconSoundOff = document.getElementById('icon-sound-off');
+    const scoreDisplay = document.getElementById('score-display');
+    const tierToast = document.getElementById('tier-toast');
+    const startScreen = document.getElementById('start-screen');
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const medalDisplay = document.getElementById('medal-display');
+    const medalNameEl = document.getElementById('medal-name');
+    const finalScoreEl = document.getElementById('final-score');
+    const bestScoreEl = document.getElementById('best-score');
+    const newBestBadge = document.getElementById('new-best-badge');
+    const restartBtn = document.getElementById('restart-btn');
+    const gameoverWardrobeSlot = document.getElementById('gameover-wardrobe-slot');
+    const customizeModal = document.getElementById('customize-modal');
+    const custBestLabel = document.getElementById('cust-best-label');
+    const custGrid = document.getElementById('cust-grid');
+    const closeCustBtn = document.getElementById('close-cust-btn');
+
+    // Dynamiske baggrundstemaer (inkl. farver til rørene) der skifter for hvert 10. point
+    const BG_THEMES = [
+        {
+            sky: ['#040914', '#0b1938', '#152d52', '#1e466e'],
+            aurora: ['rgba(52, 211, 153, 0.28)', 'rgba(56, 189, 248, 0.24)'],
+            mtnFar: '#0f2342',
+            mtnNear: '#0b1930',
+            pipe: ['rgba(56, 189, 248, 0.72)', 'rgba(186, 230, 253, 0.88)', 'rgba(125, 211, 252, 0.78)', 'rgba(14, 116, 144, 0.86)'],
+            cap: ['#bae6fd', '#f0f9ff', '#38bdf8']
+        },
+        {
+            sky: ['#160826', '#2e104d', '#581c6b', '#862e78'],
+            aurora: ['rgba(232, 121, 249, 0.28)', 'rgba(129, 140, 248, 0.24)'],
+            mtnFar: '#27123d',
+            mtnNear: '#190b29',
+            pipe: ['rgba(192, 132, 252, 0.76)', 'rgba(245, 208, 254, 0.9)', 'rgba(216, 180, 254, 0.8)', 'rgba(107, 33, 168, 0.88)'],
+            cap: ['#f5d0fe', '#fdf4ff', '#c084fc']
+        },
+        {
+            sky: ['#071929', '#0f3654', '#1d5d7a', '#3a869c'],
+            aurora: ['rgba(45, 212, 191, 0.3)', 'rgba(125, 211, 252, 0.25)'],
+            mtnFar: '#12334d',
+            mtnNear: '#0b2033',
+            pipe: ['rgba(45, 212, 191, 0.75)', 'rgba(204, 251, 241, 0.9)', 'rgba(94, 234, 212, 0.78)', 'rgba(15, 118, 110, 0.88)'],
+            cap: ['#99f6e4', '#f0fdfa', '#2dd4bf']
+        },
+        {
+            sky: ['#1e122b', '#4d2336', '#8c4438', '#d97736'],
+            aurora: ['rgba(253, 224, 71, 0.24)', 'rgba(251, 146, 60, 0.24)'],
+            mtnFar: '#3d1e2b',
+            mtnNear: '#26121b',
+            pipe: ['rgba(251, 146, 60, 0.78)', 'rgba(254, 240, 138, 0.9)', 'rgba(253, 186, 116, 0.82)', 'rgba(154, 52, 18, 0.88)'],
+            cap: ['#fde68a', '#fffbeb', '#fb923c']
+        },
+        {
+            sky: ['#050514', '#110f33', '#231654', '#0c4a6e'],
+            aurora: ['rgba(34, 211, 238, 0.34)', 'rgba(244, 114, 182, 0.3)'],
+            mtnFar: '#171440',
+            mtnNear: '#0c0a26',
+            pipe: ['rgba(244, 114, 182, 0.78)', 'rgba(103, 232, 249, 0.9)', 'rgba(34, 211, 238, 0.82)', 'rgba(131, 24, 67, 0.9)'],
+            cap: ['#f9a8d4', '#ecfeff', '#22d3ee']
+        }
+    ];
+
+    function getCurrentTheme() {
+        const idx = Math.min(BG_THEMES.length - 1, Math.floor(score / 10));
+        return BG_THEMES[idx];
+    }
+
+    // Garderobe / udsmykninger der låses op hen ad vejen (alle cosmetics er låst fra start)
+    const COSMETICS = [
+        { id: 'none', icon: '🐧', name: 'Standard', req: 0 },
+        { id: 'scarf', icon: '🧣', name: 'Rødt Halstørklæde', req: 5 },
+        { id: 'cap', icon: '🧢', name: 'Blå Kasket', req: 10 },
+        { id: 'shades', icon: '😎', name: 'Solbriller', req: 15 },
+        { id: 'beanie', icon: '🎅', name: 'Nissehue', req: 20 },
+        { id: 'crown', icon: '👑', name: 'Guldkrone', req: 30 },
+        { id: 'halo', icon: '😇', name: 'Glorie', req: 40 },
+        { id: 'party', icon: '🥳', name: 'Party Hat + Aura', req: 50 }
+    ];
+
+    let equippedCosmetic = localStorage.getItem('xynbobicCosmetic') || 'none';
+    let musicStep = 0;
+    let musicTimer = 0;
+
+    function renderWardrobe() {
+        custBestLabel.textContent = `Bedste: ${bestScore}`;
+        custGrid.innerHTML = '';
+        COSMETICS.forEach((item) => {
+            const unlocked = bestScore >= item.req;
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'skin-card' +
+                (equippedCosmetic === item.id ? ' selected' : '') +
+                (!unlocked ? ' locked' : '');
+            card.innerHTML = `
+                <span class="skin-icon">${unlocked ? item.icon : '🔒'}</span>
+                <span class="skin-name">${item.name}</span>
+                <span class="skin-req">${unlocked ? (equippedCosmetic === item.id ? 'Valgt' : 'Tryk for at vælge') : `Kræver ${item.req} point`}</span>
+            `;
+            if (unlocked) {
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    equippedCosmetic = item.id;
+                    try { localStorage.setItem('xynbobicCosmetic', equippedCosmetic); } catch (err) {}
+                    renderWardrobe();
+                });
+            }
+            custGrid.appendChild(card);
+        });
+    }
+
+    wardrobeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    wardrobeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renderWardrobe();
+        customizeModal.style.display = 'flex';
+    });
+
+    // =========================================================================
+    // SPILTILSTAND & HASTIGHED
+    // =========================================================================
+    const TARGET_FPS = 60;
+    const BASE_SPEED = 2.0;
+    const SPEED_PER_POINT = 0.055;
+
+    let gameState = 'START';
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('nordlysHopBestScore') || '0', 10) || 0;
+    let previousBest = bestScore;
+    let hasCelebratedRecord = false;
+    let isNewRecordGameOver = false;
+    let fireworkTimer = 0;
+    let currentSpeed = BASE_SPEED;
+    let lastMultiplierStep = 10;
+    let auraGlow = 0;
+    let collisionFlash = 0;
+    let animTime = 0;
+    let lastTimestamp = 0;
+    let gameOverTime = 0;
+    let toastTimeout = null;
+    let isMuted = false;
+    let audioCtx = null;
+
+    function initAudio() {
+        try {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        } catch (err) {
+            // Ignorér lyd-fejl på begrænsede enheder
+        }
+    }
+
+    // Adaptiv baggrundsmusik der skifter melodi efter tema og går hurtigere med farten
+    function playMusicNote() {
+        if (isMuted || !audioCtx || gameState !== 'PLAYING') return;
+        const themeIdx = Math.min(BG_THEMES.length - 1, Math.floor(score / 10));
+        const melodies = [
+            [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23],
+            [293.66, 349.23, 440.00, 523.25, 440.00, 392.00, 349.23, 329.63],
+            [329.63, 392.00, 493.88, 392.00, 349.23, 440.00, 523.25, 493.88],
+            [392.00, 493.88, 587.33, 493.88, 440.00, 523.25, 659.25, 587.33],
+            [440.00, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 493.88]
+        ];
+        const seq = melodies[themeIdx];
+        const freq = seq[musicStep % seq.length];
+        musicStep++;
+        try {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = themeIdx >= 3 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.032, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+        } catch (err) {}
+    }
+
+    function playSound(type) {
+        if (isMuted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        try {
+            if (type === 'flap') {
+                // Blødt vingeslag-whoosh
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(480, now + 0.08);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'point') {
+                // Krystalklar klokke-tone ved point
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(880, now);      // A5
+                osc.frequency.setValueAtTime(1318.51, now + 0.055); // E6
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            } else if (type === 'tierUp') {
+                // Lyst arpeggio ved hvert 5. point
+                const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const start = now + idx * 0.055;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.13, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.24);
+                });
+            } else if (type === 'hit') {
+                // Blødt is-dump ved kollision
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(165, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.2);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.23);
+            } else if (type === 'swoosh') {
+                // Blød opstartstone
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(560, now + 0.14);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            } else if (type === 'fireworkLaunch') {
+                // Diskret susen opad når en raket affyres
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.exponentialRampToValueAtTime(860, now + 0.22);
+                gain.gain.setValueAtTime(0.055, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'fireworkBurst') {
+                // Blødt, festligt knald + glimt-tone i himlen
+                const bufferSize = Math.floor(audioCtx.sampleRate * 0.18);
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+                }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = noiseBuffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1400, now);
+                filter.frequency.exponentialRampToValueAtTime(320, now + 0.18);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start(now);
+
+                const chime = audioCtx.createOscillator();
+                const chimeGain = audioCtx.createGain();
+                chime.type = 'triangle';
+                chime.frequency.setValueAtTime(980 + Math.random() * 440, now);
+                chimeGain.gain.setValueAtTime(0.045, now);
+                chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                chime.connect(chimeGain);
+                chimeGain.connect(audioCtx.destination);
+                chime.start(now);
+                chime.stop(now + 0.23);
+            }
+        } catch (err) {
+            // Sikkerhed mod evt. AudioContext-fejl
+        }
+    }
+
+    function updateMuteUI() {
+        iconSoundOn.style.display = isMuted ? 'none' : 'block';
+        iconSoundOff.style.display = isMuted ? 'block' : 'none';
+    }
+
+    function updateSpeedUI() {
+        const multiplier = currentSpeed / BASE_SPEED;
+        speedBadge.textContent = multiplier.toFixed(1) + 'x';
+
+        // Farveskift i takt med at farten stiger
+        if (multiplier < 1.25) {
+            speedBadge.style.color = '#6ee7b7';
+            speedBadge.style.borderColor = 'rgba(110, 231, 183, 0.55)';
+        } else if (multiplier < 1.6) {
+            speedBadge.style.color = '#7dd3fc';
+            speedBadge.style.borderColor = 'rgba(125, 211, 252, 0.7)';
+        } else if (multiplier < 2.0) {
+            speedBadge.style.color = '#fde047';
+            speedBadge.style.borderColor = 'rgba(253, 224, 71, 0.75)';
+        } else {
+            speedBadge.style.color = '#fb7185';
+            speedBadge.style.borderColor = 'rgba(251, 113, 133, 0.85)';
+        }
+
+        const step = Math.floor(multiplier * 10);
+        if (step > lastMultiplierStep) {
+            lastMultiplierStep = step;
+            speedBadge.classList.add('pulse-badge');
+            setTimeout(() => speedBadge.classList.remove('pulse-badge'), 320);
+        }
+    }
+
+    function showTierToast(text) {
+        tierToast.textContent = text;
+        tierToast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            tierToast.classList.remove('show');
+        }, 1200);
+    }
+
+    // =========================================================================
+    // PARTIKLER (SNEFALD & GLIMTENDE SNEPUF VED HOP)
+    // =========================================================================
+    const snowParticles = [];
+    for (let i = 0; i < 42; i++) {
+        snowParticles.push({
+            x: Math.random() * GAME_WIDTH,
+            y: Math.random() * (GAME_HEIGHT - GROUND_HEIGHT),
+            r: 0.8 + Math.random() * 1.9,
+            speedY: 0.35 + Math.random() * 0.65,
+            speedX: 0.25 + Math.random() * 0.55,
+            alpha: 0.35 + Math.random() * 0.55
+        });
+    }
+
+    const puffParticles = [];
+    function spawnJumpPuffs(x, y) {
+        for (let i = 0; i < 6; i++) {
+            puffParticles.push({
+                x: x - 6 + (Math.random() - 0.5) * 10,
+                y: y + 6 + (Math.random() - 0.5) * 6,
+                vx: -currentSpeed * 0.5 - Math.random() * 1.1,
+                vy: 0.4 + Math.random() * 1.1,
+                r: 2 + Math.random() * 2.5,
+                life: 1.0
+            });
+        }
+    }
+
+    function updateAndDrawParticles(dtScale) {
+        // Baggrunds-snefald der accelererer med spillets hastighed
+        const windScale = currentSpeed / BASE_SPEED;
+        for (let i = 0; i < snowParticles.length; i++) {
+            const s = snowParticles[i];
+            if (gameState !== 'GAMEOVER') {
+                s.x -= s.speedX * windScale * dtScale;
+                s.y += s.speedY * dtScale;
+            }
+            if (s.x < -5) s.x = GAME_WIDTH + 5;
+            if (s.y > GAME_HEIGHT - GROUND_HEIGHT) {
+                s.y = -4;
+                s.x = Math.random() * GAME_WIDTH;
+            }
+            ctx.fillStyle = `rgba(240, 249, 255, ${s.alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Glimtende snepuf bag fuglen når den hopper
+        for (let i = puffParticles.length - 1; i >= 0; i--) {
+            const p = puffParticles[i];
+            p.x += p.vx * dtScale;
+            p.y += p.vy * dtScale;
+            p.life -= 0.045 * dtScale;
+            if (p.life <= 0) {
+                puffParticles.splice(i, 1);
+                continue;
+            }
+            ctx.fillStyle = `rgba(224, 242, 254, ${p.life * 0.85})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // =========================================================================
+    // FYRVÆRKERI VED NY PERSONLIG REKORD
+    // =========================================================================
+    const FIREWORK_COLORS = ['#fde047', '#fb7185', '#38bdf8', '#e879f9', '#4ade80', '#ffffff'];
+    const fireworkRockets = [];
+    const fireworkParticles = [];
+
+    function launchFirework(playLaunchSound = true) {
+        const startX = 36 + Math.random() * (GAME_WIDTH - 72);
+        const targetY = 58 + Math.random() * 140;
+        const color = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+        fireworkRockets.push({
+            x: startX,
+            y: GAME_HEIGHT - GROUND_HEIGHT + 6,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: -(6.2 + Math.random() * 1.9),
+            targetY: targetY,
+            color: color,
+            trail: []
+        });
+        if (playLaunchSound) playSound('fireworkLaunch');
+    }
+
+    function explodeFirework(x, y, mainColor) {
+        const count = 28 + Math.floor(Math.random() * 14);
+        const secondaryColor = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+            const speed = 1.1 + Math.random() * 3.1;
+            const color = i % 3 === 0 ? secondaryColor : mainColor;
+            fireworkParticles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                r: 1.5 + Math.random() * 1.9,
+                color: color,
+                life: 1.0,
+                decay: 0.015 + Math.random() * 0.014
+            });
+        }
+        playSound('fireworkBurst');
+    }
+
+    function updateAndDrawFireworks(dtScale) {
+        // Fortsæt festligt fyrværkeri-show i baggrunden på Game Over-skærmen ved ny rekord
+        if (gameState === 'GAMEOVER' && isNewRecordGameOver) {
+            fireworkTimer -= dtScale;
+            if (fireworkTimer <= 0) {
+                launchFirework(true);
+                fireworkTimer = 38 + Math.random() * 42;
+            }
+        }
+
+        // Opdater og tegn opsendte raketter
+        for (let i = fireworkRockets.length - 1; i >= 0; i--) {
+            const r = fireworkRockets[i];
+            r.trail.push({ x: r.x, y: r.y });
+            if (r.trail.length > 9) r.trail.shift();
+
+            r.x += r.vx * dtScale;
+            r.y += r.vy * dtScale;
+            r.vy += 0.05 * dtScale;
+
+            // Tegn lysende hale
+            for (let t = 0; t < r.trail.length; t++) {
+                const pt = r.trail[t];
+                const alpha = (t + 1) / r.trail.length;
+                ctx.fillStyle = `rgba(255, 250, 215, ${alpha * 0.75})`;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 1.2 + alpha * 1.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Tegn raket-hoved
+            ctx.fillStyle = r.color;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (r.y <= r.targetY || r.vy >= -0.6) {
+                explodeFirework(r.x, r.y, r.color);
+                fireworkRockets.splice(i, 1);
+            }
+        }
+
+        // Opdater og tegn eksplosionspartikler med tyngdekraft, friktion og aftagende glød
+        for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+            const p = fireworkParticles[i];
+            p.x += p.vx * dtScale;
+            p.y += p.vy * dtScale;
+            p.vx *= Math.pow(0.96, dtScale);
+            p.vy *= Math.pow(0.96, dtScale);
+            p.vy += 0.048 * dtScale;
+            p.life -= p.decay * dtScale;
+
+            if (p.life <= 0) {
+                fireworkParticles.splice(i, 1);
+                continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * (0.4 + 0.6 * p.life), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    // =========================================================================
+    // SPILFIGUR: NUTTET ARKTISK LUNDE/PINGVIN-FUGL
+    // =========================================================================
+    const bird = {
+        x: 74,
+        y: 215,
+        radius: 12,
+        velocity: 0,
+        gravity: 0.24,
+        jump: -4.65,
+        maxFallSpeed: 7.2,
+        rotation: 0,
+        wingPhase: 0,
+        blinkTimer: 0,
+        isBlinking: false,
+
+        draw: function () {
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(this.rotation);
+
+            // Blød glød omkring fuglen ved fart-opgradering
+            if (auraGlow > 0.05) {
+                ctx.fillStyle = `rgba(110, 231, 183, ${auraGlow * 0.45})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, 22 + auraGlow * 6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Små orange fødder
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.ellipse(-6, 11, 4.5, 2.5, 0.25, 0, Math.PI * 2);
+            ctx.ellipse(2, 11.5, 4.5, 2.5, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rund, buttet mørk skiferblå krop
+            ctx.fillStyle = '#1e3a5f';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 14.5, 12.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Hvid, blød mave & kind
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.ellipse(2, 2.5, 10, 8.5, 0.08, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lyserød kind
+            ctx.fillStyle = 'rgba(251, 113, 133, 0.65)';
+            ctx.beginPath();
+            ctx.ellipse(5, 1.5, 2.8, 1.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Blinkende udtryksfuldt øje
+            if (this.isBlinking) {
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(4.5, -4);
+                ctx.lineTo(9.5, -4);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(7.2, -4, 3.1, 0, Math.PI * 2);
+                ctx.fill();
+                // Glimt i øjet
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(8.1, -5, 1.1, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Orange næb (lunde-inspireret)
+            ctx.fillStyle = '#f97316';
+            ctx.strokeStyle = '#7c2d12';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(11, -3);
+            ctx.lineTo(19.5, 0.5);
+            ctx.lineTo(11.5, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Lille lys stribe på næbbet
+            ctx.fillStyle = '#fdba74';
+            ctx.beginPath();
+            ctx.moveTo(12.2, -1.6);
+            ctx.lineTo(17.2, 0.2);
+            ctx.lineTo(12.4, 1);
+            ctx.closePath();
+            ctx.fill();
+
+            // Afrundet baskende vinge
+            const wingAngle = Math.sin(this.wingPhase) * 0.55;
+            ctx.save();
+            ctx.translate(-4, 1.5);
+            ctx.rotate(wingAngle);
+            ctx.fillStyle = '#334e7b';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.ellipse(-3, 0, 7.5, 4.5, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Tegn valgt udsmykning fra garderoben
+            if (equippedCosmetic === 'scarf') {
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-11, 6, 20, 4.5);
+                ctx.fillRect(-15, 8, 6, 10);
+            } else if (equippedCosmetic === 'cap') {
+                ctx.fillStyle = '#0284c7';
+                ctx.beginPath();
+                ctx.arc(1, -9, 10, Math.PI, 0);
+                ctx.fill();
+                ctx.fillRect(0, -10, 18, 3.5);
+            } else if (equippedCosmetic === 'shades') {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(2, -7.5, 11, 5.5);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(3.5, -6.5, 8, 2);
+            } else if (equippedCosmetic === 'beanie') {
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(-9, -8);
+                ctx.lineTo(1, -22);
+                ctx.lineTo(10, -8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-10, -10, 21, 4);
+                ctx.beginPath(); ctx.arc(1, -22, 3, 0, Math.PI * 2); ctx.fill();
+            } else if (equippedCosmetic === 'crown') {
+                ctx.fillStyle = '#facc15';
+                ctx.strokeStyle = '#a16207';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(-8, -10);
+                ctx.lineTo(-9, -20);
+                ctx.lineTo(-3, -15);
+                ctx.lineTo(1, -22);
+                ctx.lineTo(5, -15);
+                ctx.lineTo(10, -20);
+                ctx.lineTo(9, -10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (equippedCosmetic === 'halo') {
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 2.8;
+                ctx.beginPath();
+                ctx.ellipse(0, -17, 10, 3.5, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (equippedCosmetic === 'party') {
+                ctx.fillStyle = '#e879f9';
+                ctx.beginPath();
+                ctx.moveTo(-6, -10); ctx.lineTo(1, -24); ctx.lineTo(8, -10); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath(); ctx.arc(1, -24, 3, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = 'rgba(232, 121, 249, 0.55)';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            ctx.restore();
+        },
+
+        flap: function () {
+            this.velocity = this.jump;
+            this.wingPhase = -1.2;
+            spawnJumpPuffs(this.x, this.y);
+            playSound('flap');
+        },
+
+        update: function (dtScale) {
+            // Vingebevægelse
+            const wingSpeed = gameState === 'PLAYING' ? 0.34 : 0.16;
+            this.wingPhase += wingSpeed * dtScale;
+
+            // Naturlig blinke-animation
+            this.blinkTimer += dtScale;
+            if (!this.isBlinking && this.blinkTimer > 150 + Math.random() * 120) {
+                this.isBlinking = true;
+                this.blinkTimer = 0;
+            } else if (this.isBlinking && this.blinkTimer > 9) {
+                this.isBlinking = false;
+                this.blinkTimer = 0;
+            }
+
+            if (gameState === 'START') {
+                this.y = 215 + Math.sin(animTime * 3.2) * 8;
+                this.rotation = Math.sin(animTime * 3.2) * 0.08;
+            } else {
+                this.velocity += this.gravity * dtScale;
+                if (this.velocity > this.maxFallSpeed) {
+                    this.velocity = this.maxFallSpeed;
+                }
+                this.y += this.velocity * dtScale;
+
+                // Blød rotation efter bevægelsesretning
+                const targetRotation = this.velocity < 0
+                    ? Math.max(-0.42, this.velocity * 0.095)
+                    : Math.min(Math.PI / 2.4, this.velocity * 0.12);
+                this.rotation += (targetRotation - this.rotation) * Math.min(1, 0.18 * dtScale);
+
+                // Loft
+                if (this.y - this.radius < 0) {
+                    this.y = this.radius;
+                    this.velocity = 0;
+                }
+
+                // Tundra-jord kollision
+                if (this.y + this.radius >= GAME_HEIGHT - GROUND_HEIGHT) {
+                    this.y = GAME_HEIGHT - GROUND_HEIGHT - this.radius;
+                    if (gameState === 'PLAYING') {
+                        triggerGameOver();
+                    }
+                }
+            }
+        },
+
+        reset: function () {
+            this.y = 215;
+            this.velocity = 0;
+            this.rotation = 0;
+            this.wingPhase = 0;
+        }
+    };
+
+    // =========================================================================
+    // FORHINDRINGER: GENNEMSKINNENDE ISSØJLER & KRYSTALLER
+    // =========================================================================
+    const pillars = {
+        items: [],
+        width: 54,
+        baseGap: 118,
+        minGap: 96,
+
+        draw: function () {
+            for (let i = 0; i < this.items.length; i++) {
+                const p = this.items[i];
+                const bottomY = p.top + p.gap;
+                const bottomHeight = GAME_HEIGHT - GROUND_HEIGHT - bottomY;
+
+                this.drawIcePillar(p.x, 0, this.width, p.top, true);
+                this.drawIcePillar(p.x, bottomY, this.width, bottomHeight, false);
+            }
+        },
+
+        drawIcePillar: function (x, y, w, h, isTop) {
+            if (h <= 0) return;
+
+            const theme = getCurrentTheme();
+
+            // Gennemskinnelig gradient der skifter farve i takt med baggrundstemaet
+            const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+            grad.addColorStop(0, theme.pipe[0]);
+            grad.addColorStop(0.28, theme.pipe[1]);
+            grad.addColorStop(0.6, theme.pipe[2]);
+            grad.addColorStop(1, theme.pipe[3]);
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, w, h);
+
+            // Vertikale frosne lysreflekser (facetteret krystal-look)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+            ctx.fillRect(x + 7, y, 5, h);
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
+            ctx.fillRect(x + 17, y, 3, h);
+
+            // Skrå krystal-glimt
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+            for (let sy = y + 20; sy < y + h - 20; sy += 46) {
+                ctx.beginPath();
+                ctx.moveTo(x, sy);
+                ctx.lineTo(x + w, sy - 16);
+                ctx.lineTo(x + w, sy - 6);
+                ctx.lineTo(x, sy + 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Ydre frost-kant
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(x, y, w, h);
+
+            // Fasetteret hætte med snedække & små istapper
+            const capH = 18;
+            const overhang = 4;
+            const capX = x - overhang;
+            const capW = w + overhang * 2;
+            const capY = isTop ? h - capH : y;
+
+            const capGrad = ctx.createLinearGradient(capX, 0, capX + capW, 0);
+            capGrad.addColorStop(0, theme.cap[0]);
+            capGrad.addColorStop(0.5, theme.cap[1]);
+            capGrad.addColorStop(1, theme.cap[2]);
+
+            ctx.fillStyle = capGrad;
+            ctx.beginPath();
+            ctx.roundRect(capX, capY, capW, capH, 5);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Små istapper på den øverste søjles bundkant
+            if (isTop) {
+                ctx.fillStyle = 'rgba(224, 242, 254, 0.88)';
+                const icicles = [8, 22, 36, 48];
+                icicles.forEach((ox, idx) => {
+                    const tipLen = idx % 2 === 0 ? 7 : 5;
+                    ctx.beginPath();
+                    ctx.moveTo(capX + ox - 3, capY + capH);
+                    ctx.lineTo(capX + ox, capY + capH + tipLen);
+                    ctx.lineTo(capX + ox + 3, capY + capH);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            }
+        },
+
+        spawn: function () {
+            const gap = Math.max(this.minGap, this.baseGap - score * 0.55);
+            const minTop = 58;
+            const maxTop = GAME_HEIGHT - GROUND_HEIGHT - gap - 58;
+            const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+
+            this.items.push({
+                x: GAME_WIDTH + 12,
+                top: topHeight,
+                gap: gap,
+                passed: false
+            });
+        },
+
+        update: function (dtScale) {
+            if (gameState !== 'PLAYING') return;
+
+            // Fair horisontal afstand der skalerer blødt op med farten
+            const desiredSpacing = 176 + (currentSpeed - BASE_SPEED) * 18;
+            const last = this.items[this.items.length - 1];
+            if (!last || (GAME_WIDTH - last.x) >= desiredSpacing) {
+                this.spawn();
+            }
+
+            const move = currentSpeed * dtScale;
+            for (let i = 0; i < this.items.length; i++) {
+                const p = this.items[i];
+                p.x -= move;
+
+                // Point & kontinuerlig hastighedsstigning (uden loft)
+                if (!p.passed && p.x + this.width < bird.x) {
+                    p.passed = true;
+                    score++;
+                    scoreDisplay.textContent = score;
+                    scoreDisplay.classList.add('bump');
+                    setTimeout(() => scoreDisplay.classList.remove('bump'), 110);
+
+                    currentSpeed = BASE_SPEED + score * SPEED_PER_POINT;
+                    updateSpeedUI();
+
+                    // Live fejring af ny personlig rekord under spillet
+                    if (previousBest > 0 && !hasCelebratedRecord && score === previousBest + 1) {
+                        hasCelebratedRecord = true;
+                        auraGlow = 1.0;
+                        showTierToast('NY REKORD! 🎉');
+                        launchFirework(true);
+                        setTimeout(() => { if (gameState === 'PLAYING') launchFirework(true); }, 260);
+                        setTimeout(() => { if (gameState === 'PLAYING') launchFirework(true); }, 520);
+                        playSound('tierUp');
+                    } else if (score % 5 === 0) {
+                        playSound('tierUp');
+                        auraGlow = 1.0;
+                        showTierToast(`Fart-niveau ${Math.floor(score / 5) + 1}!`);
+                    } else {
+                        playSound('point');
+                    }
+                }
+
+                // Tilgivende hitbox for god spilfornemmelse
+                const pad = 3.5;
+                const hitX = bird.x + bird.radius - pad > p.x &&
+                             bird.x - bird.radius + pad < p.x + this.width;
+                const hitTop = bird.y - bird.radius + pad < p.top;
+                const hitBottom = bird.y + bird.radius - pad > p.top + p.gap;
+
+                if (hitX && (hitTop || hitBottom)) {
+                    triggerGameOver();
+                }
+
+                if (p.x + this.width < -20) {
+                    this.items.shift();
+                    i--;
+                }
+            }
+        },
+
+        reset: function () {
+            this.items = [];
+        }
+    };
+
+    // =========================================================================
+    // BAGGRUND: NORDLYS, STJERNER, MÅNE, SNEDÆKKEDE BJERGE & FYRRESKOV
+    // =========================================================================
+    const stars = [];
+    for (let i = 0; i < 46; i++) {
+        stars.push({
+            x: Math.random() * GAME_WIDTH,
+            y: Math.random() * (GAME_HEIGHT * 0.58),
+            r: 0.7 + Math.random() * 1.4,
+            twinkleOffset: Math.random() * Math.PI * 2,
+            twinkleSpeed: 1.5 + Math.random() * 2.5
+        });
+    }
+
+    const background = {
+        farMtnOffset: 0,
+        nearMtnOffset: 0,
+        treeOffset: 0,
+        auroraPhase: 0,
+
+        update: function (dtScale) {
+            if (gameState !== 'GAMEOVER') {
+                const factor = currentSpeed * dtScale;
+                this.auroraPhase += 0.014 * (currentSpeed / BASE_SPEED) * dtScale;
+                this.farMtnOffset = (this.farMtnOffset + factor * 0.14) % GAME_WIDTH;
+                this.nearMtnOffset = (this.nearMtnOffset + factor * 0.30) % GAME_WIDTH;
+                this.treeOffset = (this.treeOffset + factor * 0.52) % 160;
+            }
+        },
+
+        draw: function () {
+            const horizonY = GAME_HEIGHT - GROUND_HEIGHT;
+            const theme = getCurrentTheme();
+
+            // Arktisk skumrings- til midnatshimmel (ændrer sig efter point)
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+            skyGrad.addColorStop(0, theme.sky[0]);
+            skyGrad.addColorStop(0.45, theme.sky[1]);
+            skyGrad.addColorStop(0.8, theme.sky[2]);
+            skyGrad.addColorStop(1, theme.sky[3]);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, GAME_WIDTH, horizonY);
+
+            // Blinkende stjerner
+            for (let i = 0; i < stars.length; i++) {
+                const st = stars[i];
+                const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(animTime * st.twinkleSpeed + st.twinkleOffset));
+                ctx.fillStyle = `rgba(240, 249, 255, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Blødt lysende halvmåne
+            ctx.save();
+            ctx.translate(256, 76);
+            const moonGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, 44);
+            moonGlow.addColorStop(0, 'rgba(224, 242, 254, 0.38)');
+            moonGlow.addColorStop(1, 'rgba(224, 242, 254, 0)');
+            ctx.fillStyle = moonGlow;
+            ctx.beginPath();
+            ctx.arc(0, 0, 44, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(0, 0, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0a162f';
+            ctx.beginPath();
+            ctx.arc(-6, -4, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Animerede nordlys-bånd (Aurora Borealis)
+            this.drawAuroraRibbon(92, 46, theme.aurora[0], theme.aurora[1], 0);
+            this.drawAuroraRibbon(128, 52, theme.aurora[1], theme.aurora[0], 1.8);
+            this.drawAuroraRibbon(158, 38, theme.aurora[0], theme.aurora[1], 3.4);
+
+            // Fjerne snedækkede bjerge (parallax)
+            for (let r = 0; r < 2; r++) {
+                const ox = r * GAME_WIDTH - this.farMtnOffset;
+                ctx.fillStyle = theme.mtnFar;
+                ctx.beginPath();
+                ctx.moveTo(ox, horizonY);
+                ctx.lineTo(ox + 55, horizonY - 120);
+                ctx.lineTo(ox + 125, horizonY - 58);
+                ctx.lineTo(ox + 190, horizonY - 142);
+                ctx.lineTo(ox + 265, horizonY - 72);
+                ctx.lineTo(ox + GAME_WIDTH, horizonY - 110);
+                ctx.lineTo(ox + GAME_WIDTH, horizonY);
+                ctx.closePath();
+                ctx.fill();
+
+                // Snetoppe på fjerne bjerge
+                ctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
+                this.drawSnowCap(ox + 55, horizonY - 120, 22);
+                this.drawSnowCap(ox + 190, horizonY - 142, 26);
+            }
+
+            // Nærmere bjerge (parallax)
+            for (let r = 0; r < 2; r++) {
+                const ox = r * GAME_WIDTH - this.nearMtnOffset;
+                ctx.fillStyle = theme.mtnNear;
+                ctx.beginPath();
+                ctx.moveTo(ox, horizonY);
+                ctx.lineTo(ox + 45, horizonY - 78);
+                ctx.lineTo(ox + 100, horizonY - 36);
+                ctx.lineTo(ox + 165, horizonY - 96);
+                ctx.lineTo(ox + 235, horizonY - 42);
+                ctx.lineTo(ox + 290, horizonY - 82);
+                ctx.lineTo(ox + GAME_WIDTH, horizonY - 52);
+                ctx.lineTo(ox + GAME_WIDTH, horizonY);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.45)';
+                this.drawSnowCap(ox + 45, horizonY - 78, 14);
+                this.drawSnowCap(ox + 165, horizonY - 96, 18);
+                this.drawSnowCap(ox + 290, horizonY - 82, 15);
+            }
+
+            // Fjerne fyrretræs-silhuetter langs horisonten
+            for (let r = 0; r < 3; r++) {
+                const ox = r * 160 - this.treeOffset;
+                ctx.fillStyle = '#091529';
+                const trees = [
+                    { x: 12, h: 28, w: 14 },
+                    { x: 34, h: 36, w: 16 },
+                    { x: 64, h: 24, w: 12 },
+                    { x: 96, h: 40, w: 18 },
+                    { x: 132, h: 30, w: 15 }
+                ];
+                trees.forEach(t => {
+                    const tx = ox + t.x;
+                    ctx.beginPath();
+                    ctx.moveTo(tx, horizonY - t.h);
+                    ctx.lineTo(tx - t.w / 2, horizonY);
+                    ctx.lineTo(tx + t.w / 2, horizonY);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            }
+        },
+
+        drawAuroraRibbon: function (baseY, height, colorTop, colorBottom, phaseOffset) {
+            const grad = ctx.createLinearGradient(0, baseY - height, 0, baseY + height * 0.6);
+            grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            grad.addColorStop(0.45, colorTop);
+            grad.addColorStop(0.85, colorBottom);
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, baseY + 30);
+            for (let x = 0; x <= GAME_WIDTH; x += 16) {
+                const wave = Math.sin(x * 0.018 + this.auroraPhase + phaseOffset) * 18 +
+                             Math.cos(x * 0.032 - this.auroraPhase * 0.7 + phaseOffset) * 8;
+                ctx.lineTo(x, baseY + wave - height);
+            }
+            for (let x = GAME_WIDTH; x >= 0; x -= 16) {
+                const wave = Math.sin(x * 0.018 + this.auroraPhase + phaseOffset) * 18 +
+                             Math.cos(x * 0.032 - this.auroraPhase * 0.7 + phaseOffset) * 8;
+                ctx.lineTo(x, baseY + wave + height * 0.4);
+            }
+            ctx.closePath();
+            ctx.fill();
+        },
+
+        drawSnowCap: function (peakX, peakY, size) {
+            ctx.beginPath();
+            ctx.moveTo(peakX, peakY);
+            ctx.lineTo(peakX - size, peakY + size * 1.1);
+            ctx.lineTo(peakX - size * 0.35, peakY + size * 0.8);
+            ctx.lineTo(peakX, peakY + size * 1.05);
+            ctx.lineTo(peakX + size * 0.35, peakY + size * 0.75);
+            ctx.lineTo(peakX + size, peakY + size * 1.1);
+            ctx.closePath();
+            ctx.fill();
+        }
+    };
+
+    // =========================================================================
+    // JORD: RULLENDE SNEDÆKKET TUNDRA
+    // =========================================================================
+    const ground = {
+        x: 0,
+
+        draw: function () {
+            const y = GAME_HEIGHT - GROUND_HEIGHT;
+
+            // Tundra-fyld (kold mørkeblå sne-skygge)
+            const gGrad = ctx.createLinearGradient(0, y, 0, GAME_HEIGHT);
+            gGrad.addColorStop(0, '#bae6fd');
+            gGrad.addColorStop(0.22, '#64748b');
+            gGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = gGrad;
+            ctx.fillRect(0, y, GAME_WIDTH, GROUND_HEIGHT);
+
+            // Top-lag med blød hvid sne
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, y, GAME_WIDTH, 11);
+
+            // Rullende sne-drifter og is-striber
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+            for (let i = -32; i < GAME_WIDTH + 32; i += 32) {
+                const dx = i + (this.x % 32);
+                ctx.beginPath();
+                ctx.arc(dx, y + 12, 10, 0, Math.PI);
+                ctx.fill();
+            }
+
+            // Glimtende iskrystaller i jorden
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+            for (let i = -40; i < GAME_WIDTH + 40; i += 40) {
+                const dx = i + (this.x % 40);
+                ctx.beginPath();
+                ctx.moveTo(dx, y + 26);
+                ctx.lineTo(dx + 14, y + 18);
+                ctx.lineTo(dx + 22, y + 26);
+                ctx.lineTo(dx + 8, y + 34);
+                ctx.closePath();
+                ctx.fill();
+            }
+        },
+
+        update: function (dtScale) {
+            if (gameState !== 'GAMEOVER') {
+                this.x = (this.x - currentSpeed * dtScale) % 160;
+            }
+        }
+    };
+
+    // =========================================================================
+    // MEDALJE-SVG GENERATOR (CRISP VECTOR)
+    // =========================================================================
+    function createMedalSVG(primary, secondary, rim) {
+        return `
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="26" fill="${primary}" stroke="${rim}" stroke-width="4"/>
+            <circle cx="32" cy="32" r="19" fill="${secondary}" opacity="0.55"/>
+            <path d="M32 15L36.8 25.2L48 26.8L39.8 34.7L41.8 45.8L32 40.5L22.2 45.8L24.2 34.7L16 26.8L27.2 25.2L32 15Z"
+                  fill="#ffffff" opacity="0.92"/>
+        </svg>`;
+    }
+
+    // =========================================================================
+    // SPILSTYRING & HÆNDELSER
+    // =========================================================================
+    function triggerGameOver() {
+        gameState = 'GAMEOVER';
+        gameOverTime = performance.now();
+        collisionFlash = 0.65;
+        playSound('hit');
+
+        let isNewBest = false;
+        if (score > bestScore) {
+            bestScore = score;
+            try {
+                localStorage.setItem('nordlysHopBestScore', String(bestScore));
+            } catch (e) {}
+            isNewBest = true;
+        }
+        isNewRecordGameOver = isNewBest && score >= 1;
+
+        if (isNewRecordGameOver) {
+            fireworkTimer = 18;
+            launchFirework(true);
+            setTimeout(() => {
+                if (gameState === 'GAMEOVER' && isNewRecordGameOver) launchFirework(true);
+            }, 300);
+        }
+
+        scoreDisplay.style.display = 'none';
+        speedBadge.style.display = 'none';
+        finalScoreEl.textContent = score;
+        bestScoreEl.textContent = bestScore;
+        newBestBadge.style.display = isNewBest ? 'inline-block' : 'none';
+
+        // Tildel medalje efter point
+        medalDisplay.className = 'medal-circle';
+        medalDisplay.innerHTML = '';
+        medalNameEl.textContent = '';
+
+        if (score >= 40) {
+            medalDisplay.classList.add('earned');
+            medalDisplay.innerHTML = createMedalSVG('#67e8f9', '#e0f2fe', '#06b6d4');
+            medalNameEl.textContent = 'Platin';
+        } else if (score >= 30) {
+            medalDisplay.classList.add('earned');
+            medalDisplay.innerHTML = createMedalSVG('#facc15', '#fef08a', '#ca8a04');
+            medalNameEl.textContent = 'Guld';
+        } else if (score >= 20) {
+            medalDisplay.classList.add('earned');
+            medalDisplay.innerHTML = createMedalSVG('#cbd5e1', '#f8fafc', '#64748b');
+            medalNameEl.textContent = 'Sølv';
+        } else if (score >= 10) {
+            medalDisplay.classList.add('earned');
+            medalDisplay.innerHTML = createMedalSVG('#d97706', '#fdba74', '#92400e');
+            medalNameEl.textContent = 'Bronze';
+        }
+
+        gameOverScreen.style.display = 'flex';
+        gameoverWardrobeSlot.appendChild(wardrobeBtn);
+        wardrobeBtn.style.display = 'inline-flex';
+    }
+
+    function resetGame() {
+        initAudio();
+        playSound('swoosh');
+        bird.reset();
+        pillars.reset();
+        puffParticles.length = 0;
+        fireworkRockets.length = 0;
+        fireworkParticles.length = 0;
+        score = 0;
+        previousBest = bestScore;
+        hasCelebratedRecord = false;
+        isNewRecordGameOver = false;
+        fireworkTimer = 0;
+        currentSpeed = BASE_SPEED;
+        lastMultiplierStep = 10;
+        auraGlow = 0;
+        collisionFlash = 0;
+        scoreDisplay.textContent = '0';
+        speedBadge.textContent = '1.0x';
+        speedBadge.style.color = '#6ee7b7';
+        speedBadge.style.borderColor = 'rgba(110, 231, 183, 0.55)';
+        speedBadge.style.display = 'none';
+        gameOverScreen.style.display = 'none';
+        startScreen.style.display = 'flex';
+        startScreen.appendChild(wardrobeBtn);
+        wardrobeBtn.style.display = 'inline-flex';
+        scoreDisplay.style.display = 'none';
+        gameState = 'START';
+    }
+
+    function handleAction() {
+        initAudio();
+        if (gameState === 'START') {
+            gameState = 'PLAYING';
+            startScreen.style.display = 'none';
+            wardrobeBtn.style.display = 'none';
+            scoreDisplay.style.display = 'block';
+            speedBadge.style.display = 'block';
+            updateSpeedUI();
+            bird.flap();
+        } else if (gameState === 'PLAYING') {
+            bird.flap();
+        }
+    }
+
+    // Stensikker tastatur-styring (Mellemrum / Pil op / W)
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.key === ' ' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+            e.preventDefault();
+            if (gameState === 'GAMEOVER') {
+                // Kort cooldown så man ikke genstarter ved et uheld samme øjeblik man rammer
+                if (performance.now() - gameOverTime > 450) {
+                    resetGame();
+                }
+            } else {
+                handleAction();
+            }
+        }
+    });
+
+    // Forsinkelsesfri pointerdown på hele spilområdet (mus & touch)
+    gameContainer.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        e.preventDefault();
+        handleAction();
+    });
+
+    // Mute-knap
+    muteBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+    });
+    muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        isMuted = !isMuted;
+        updateMuteUI();
+        if (!isMuted) initAudio();
+    });
+    closeCustBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    closeCustBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        customizeModal.style.display = 'none';
+    });
+
+    // Spil igen-knap
+    restartBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        initAudio();
+    });
+
+    restartBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        restartBtn.blur();
+        resetGame();
+    });
+
+    // =========================================================================
+    // HOVEDLOOP (FRAME-RATE UAFHÆNGIG VIA DELTA-TIME)
+    // =========================================================================
+    function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        const dtScale = dt * TARGET_FPS;
+        animTime += dt;
+
+        // Opdater
+        background.update(dtScale);
+        pillars.update(dtScale);
+        ground.update(dtScale);
+        bird.update(dtScale);
+        auraGlow = Math.max(0, auraGlow - 0.025 * dtScale);
+
+        // Tegn scene
+        ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+        background.draw();
+        pillars.draw();
+        ground.draw();
+        updateAndDrawParticles(dtScale);
+        updateAndDrawFireworks(dtScale);
+        bird.draw();
+
+        // Adaptiv musik der øger tempoet i takt med spillets hastighed
+        if (gameState === 'PLAYING') {
+            musicTimer -= dt;
+            if (musicTimer <= 0) {
+                playMusicNote();
+                musicTimer = Math.max(0.11, 0.30 * (BASE_SPEED / currentSpeed));
+            }
+        }
+
+        // Hvidt blitz ved kollision
+        if (collisionFlash > 0) {
+            ctx.fillStyle = `rgba(240, 249, 255, ${collisionFlash})`;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            collisionFlash = Math.max(0, collisionFlash - 0.06 * dtScale);
+        }
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    // Start spillet når siden er indlæst
+    window.onload = function () {
+        requestAnimationFrame(gameLoop);
+    };
+</script>
+
+</body>
+</html>
